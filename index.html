@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Josgam Repuestos — Catálogo & Pedidos</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root { --bg: #0b1120; }
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: var(--bg); color: #f8fafc; }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim { animation: fadeSlideUp 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- ================= HEADER ================= -->
+  <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0 text-slate-950 font-black">
+            JR
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+              Josgam Repuestos <span class="text-sky-400">— Catálogo & Pedidos</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400">
+              Repuestos de carros, motos, vehículos y entregas coordinadas por WhatsApp
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-open-cart" type="button"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold bg-sky-400 hover:bg-sky-300 text-slate-950 cursor-pointer transition shadow-md shadow-sky-500/20">
+            <i class="fa-solid fa-cart-shopping"></i> Mi Pedido (<span id="cart-count">0</span>)
+          </button>
+
+          <a id="header-wa-link" href="https://wa.me/584264108236" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold bg-green-500 hover:bg-green-400 text-slate-950 transition">
+            <i class="fa-brands fa-whatsapp text-sm"></i> <span id="header-wa-text">WhatsApp: 04264108236</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- ================= BARRA ADMIN (OCULTA PARA CLIENTES) ================= -->
+      <div id="admin-toolbar" class="hidden flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+        <div class="text-xs font-semibold text-amber-200 flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-amber-400"></i>
+          <span>Modo Admin activo: gestiona catálogo, precios, tasa, pedidos y notas de entrega.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-new-item" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-plus mr-1"></i> Nuevo ítem
+          </button>
+          <button id="btn-open-delivery-note" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-green-500 hover:bg-green-400 text-slate-950 text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-file-invoice mr-1"></i> Nota de Entrega WA
+          </button>
+          <button id="btn-open-admin-settings" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-gear mr-1"></i> Tienda / Pagos
+          </button>
+          <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-upload mr-1"></i> Importar JSON
+            <input type="file" id="json-file-admin" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btn-export-json" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-download mr-1"></i> Exportar JSON
+          </button>
+          <button id="btn-exit-admin" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 text-xs font-bold cursor-pointer">
+            Salir Admin
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= PESTAÑAS DE TIPO (REPUESTOS / MOTOS / VEHÍCULOS) ================= -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <!-- Selector principal: Carros vs Motos (totalmente separados) -->
+        <div class="inline-flex bg-slate-900 border border-slate-700 p-1 rounded-2xl w-fit">
+          <button type="button" data-line="CARROS" class="line-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-sky-400 text-slate-950 cursor-pointer transition">
+            <i class="fa-solid fa-car mr-1.5"></i> Carros
+          </button>
+          <button type="button" data-line="MOTOS" class="line-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white cursor-pointer transition">
+            <i class="fa-solid fa-motorcycle mr-1.5"></i> Motos
+          </button>
+        </div>
+
+        <!-- Sub-pestañas según la línea activa (se actualizan dinámicamente) -->
+        <div id="sub-tabs" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+
+      <!-- ================= FILTROS ================= -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+        <input id="q" type="search" placeholder="Buscar código, ID, nombre, modelo o marca..."
+               class="lg:col-span-3 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/60" />
+        <select id="cat" class="lg:col-span-2 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-100">
+          <option value="">Todas las categorías</option>
+        </select>
+        <select id="marcaRep" class="lg:col-span-2 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-100">
+          <option value="">Todas las marcas</option>
+        </select>
+        <select id="compat" class="lg:col-span-2 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-100">
+          <option value="">Compatibilidad / Modelo</option>
+        </select>
+        <div class="lg:col-span-2 relative">
+          <span class="text-xs font-bold text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">Bs/$</span>
+          <input id="tasa" type="number" step="0.01" min="0" placeholder="Ej. 50.00"
+                 class="w-full pl-12 pr-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500" />
+        </div>
+        <button id="btn-reset" type="button"
+                class="lg:col-span-1 px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-sm cursor-pointer">
+          Limpiar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN ================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+    <div id="stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    <section id="grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
+
+    <div id="empty-state" class="hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-12 text-center space-y-2">
+      <h3 class="text-lg font-bold text-slate-200">No se encontraron productos</h3>
+      <p class="text-sm text-slate-400">Ajusta el buscador, cambia la pestaña superior o limpia los filtros.</p>
+    </div>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/60 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>© Josgam Repuestos — Catálogo y pedidos por WhatsApp</span>
+      <button id="btn-footer-admin" type="button" class="text-slate-600 hover:text-slate-400 transition cursor-pointer">
+        Panel
+      </button>
+    </div>
+  </footer>
+
+  <!-- ================= DRAWER CARRITO DE COMPRA (CLIENTE) ================= -->
+  <aside id="cart-drawer" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex justify-end">
+    <div class="w-full max-w-md bg-slate-900 border-l border-slate-800 h-full flex flex-col justify-between p-5 overflow-y-auto">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-lg font-extrabold text-white"><i class="fa-solid fa-cart-shopping text-sky-400 mr-2"></i>Pedido de Compra</h2>
+          <button id="btn-close-cart" type="button" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div id="cart-items" class="space-y-3"></div>
+
+        <div class="space-y-3 pt-3 border-t border-slate-800">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre y apellido *</label>
+            <input id="client-name" type="text" required placeholder="Ej. Carlos Pérez"
+                   class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Teléfono / WhatsApp del cliente *</label>
+            <input id="client-phone" type="tel" required placeholder="Ej. 0414-0000000"
+                   class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Método de pago *</label>
+            <select id="client-payment"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+              <option value="Divisas en efectivo (USD)">Divisas en efectivo (USD)</option>
+              <option value="Pago Móvil (Bs. referencial)">Pago Móvil (Bs. referencial)</option>
+              <option value="Transferencia bancaria (Bs. referencial)">Transferencia bancaria (Bs. referencial)</option>
+              <option value="Zelle / Transferencia internacional">Zelle / Transferencia internacional</option>
+              <option value="Binance / USDT">Binance / USDT</option>
+              <option value="Mixto (Efectivo USD + Pago Móvil Bs.)">Mixto (Efectivo USD + Pago Móvil Bs.)</option>
+            </select>
+          </div>
+          <div id="payment-details-box" class="text-[11px] text-slate-300 bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 hidden"></div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Entrega / Despacho</label>
+            <select id="client-delivery"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+              <option value="Retiro en mostrador (traer muestra / vernier)" data-fee="0">Retiro en mostrador (traer muestra / vernier) — $0.00</option>
+              <option value="Zona 1 — Cercana (California Sur, Los Ruices, Boleíta, Horizonte, Sta. Eduvigis, Montecristo)" data-fee="3">Zona 1 — Cercana ($2–$4, ref. $3.00)</option>
+              <option value="Zona 2 — Este / Centro (Los Dos Caminos, Sebucán, La Carlota, Altamira, Chacao, LPG, Petare, La Urbina)" data-fee="5">Zona 2 — Este / Centro ($3–$6, ref. $5.00)</option>
+              <option value="Zona 3 — Lejana / Periferia (El Cafetal, Chuao, Las Mercedes, Sta. Paula, Caurimare, Sabana Grande, Bello Monte, Sta. Mónica, El Hatillo)" data-fee="7">Zona 3 — Lejana / Periferia ($5–$9, ref. $7.00)</option>
+              <option value="Zona 4 — Fuera de Caracas / Miranda (Guarenas, Guatire, San Antonio, Los Teques, La Guaira)" data-fee="12">Zona 4 — Fuera de Caracas ($8–$15+, ref. $12.00)</option>
+              <option value="Nacional (Encomienda por cobrar — paga en destino: MRW, Zoom, Tealca, Liberty)" data-fee="0">Nacional (Encomienda por cobrar — paga en destino)</option>
+            </select>
+          </div>
+          <div id="delivery-fee-box" class="text-[11px] text-sky-200 bg-sky-500/10 border border-sky-500/30 rounded-xl p-2.5 hidden"></div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Vehículo, año, dirección o nota</label>
+            <input id="client-note" type="text" placeholder="Ej. Chevrolet Aveo 2008, verificar conector"
+                   class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-4 border-t border-slate-800 mt-4">
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Subtotal productos (USD)</span>
+          <span id="cart-subtotal-usd" class="text-slate-200 font-semibold">$0.00</span>
+        </div>
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Delivery estimado (separado)</span>
+          <span id="cart-delivery-usd" class="text-sky-300 font-semibold">$0.00</span>
+        </div>
+        <div class="flex justify-between text-sm text-slate-300 pt-1 border-t border-slate-800/80">
+          <span>Total USD</span>
+          <strong id="cart-total-usd" class="text-emerald-400 text-lg">$0.00</strong>
+        </div>
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Referencial Bs.</span>
+          <span id="cart-total-bs">Bs. 0,00</span>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-clear-cart" type="button"
+                  class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+            Vaciar
+          </button>
+          <button id="btn-checkout-wa" type="button"
+                  class="flex-1 py-2.5 rounded-xl bg-green-500 hover:bg-green-400 text-slate-950 text-sm font-extrabold cursor-pointer">
+            <i class="fa-brands fa-whatsapp mr-1"></i> Enviar pedido por WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= MODAL NOTA DE ENTREGA DIGITAL (SOLO ADMIN) ================= -->
+  <div id="delivery-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white"><i class="fa-solid fa-file-invoice text-emerald-400 mr-2"></i>Nota de Entrega Digital (WhatsApp)</h3>
+          <p class="text-xs text-slate-400">Se precarga con el pedido actual o puedes editarla para despachar al cliente.</p>
+        </div>
+        <button id="btn-close-delivery" type="button" class="text-slate-400 hover:text-white font-bold text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="text-xs text-slate-400">N° Nota</label>
+          <input id="dn-number" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-mono-code text-sky-400" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Nombre del cliente</label>
+          <input id="dn-client" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">WhatsApp del cliente</label>
+          <input id="dn-phone" placeholder="04141234567" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Método de pago</label>
+          <input id="dn-payment" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Despacho / Entrega</label>
+          <input id="dn-delivery" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Estado</label>
+          <select id="dn-status" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+            <option value="DESPACHADO">DESPACHADO</option>
+            <option value="LISTO PARA RETIRAR">LISTO PARA RETIRAR</option>
+            <option value="EN CAMINO">EN CAMINO</option>
+            <option value="ENTREGADO">ENTREGADO</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400">Detalle / Nota de despacho (editable)</label>
+        <textarea id="dn-note" rows="2" placeholder="Garantía, motorizado, agencia de envío, etc." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400">Monto Delivery (USD, separado)</label>
+          <input id="dn-delivery-fee" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div class="flex items-end">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 pb-2 cursor-pointer">
+            <input id="dn-include-fee-in-total" type="checkbox" class="rounded accent-emerald-400" />
+            Sumar delivery al total del recibo
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400 mb-1 block">Vista previa del mensaje para el cliente</label>
+        <textarea id="dn-preview" rows="9" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono-code text-emerald-300"></textarea>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="btn-dn-rebuild" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
+          Actualizar texto
+        </button>
+        <button id="btn-dn-copy" type="button" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer">
+          <i class="fa-regular fa-copy mr-1"></i> Copiar
+        </button>
+        <button id="btn-dn-send" type="button" class="px-4 py-2 rounded-xl bg-green-500 hover:bg-green-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+          <i class="fa-brands fa-whatsapp mr-1"></i> Enviar Nota al Cliente
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL CREAR / EDITAR ÍTEM (ADMIN) ================= -->
+  <div id="item-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="item-form" class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 id="modal-title" class="text-base font-extrabold text-white">Editar producto</h3>
+        <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400">ID</label>
+          <input id="f-id" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Tipo de producto</label>
+          <select id="f-tipo" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm">
+            <option value="REPUESTO CARRO">REPUESTO CARRO</option>
+            <option value="REPUESTO MOTO">REPUESTO MOTO</option>
+            <option value="VEHICULO">VEHICULO</option>
+            <option value="MOTO">MOTO</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Código / OEM / Serial</label>
+          <input id="f-codigo" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Marca</label>
+          <input id="f-marca" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Categoría</label>
+          <input id="f-categoria" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Precio venta (USD)</label>
+          <input id="f-precio" type="number" step="0.01" min="0" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <label class="inline-flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+          <input id="f-activo" type="checkbox" checked class="rounded" />
+          Activo en catálogo público
+        </label>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Foto (URL o subir imagen)</label>
+        <div class="flex gap-2">
+          <input id="f-foto" type="text" placeholder="https://... o subir"
+                 class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+          <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold cursor-pointer shrink-0">
+            Subir foto
+            <input id="f-foto-file" type="file" accept="image/*" class="hidden" />
+          </label>
+          <button id="btn-clear-foto" type="button" class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-slate-700 text-xs font-semibold cursor-pointer shrink-0" title="Quitar foto">
+            ✕
+          </button>
+        </div>
+        <div id="f-foto-preview-wrap" class="hidden mt-2 flex items-center gap-3 p-2 rounded-xl bg-slate-950 border border-slate-800">
+          <img id="f-foto-preview" src="" alt="Vista previa" class="w-16 h-16 object-cover rounded-lg bg-slate-900 shrink-0" />
+          <div class="text-[11px] text-slate-400">
+            <div class="text-slate-200 font-semibold">Vista previa lista</div>
+            <div>Se comprime automáticamente para guardar en el navegador.</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Compatibilidades / Modelos (separados por coma)</label>
+        <input id="f-compat" placeholder="CHEVROLET, AVEO, EMPIRE" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Nombre / Descripción</label>
+        <textarea id="f-nombre" rows="2" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-modal" type="button" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-sm font-semibold cursor-pointer">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-extrabold cursor-pointer">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ================= MODAL CONFIGURACIÓN TIENDA (ADMIN) ================= -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="settings-form" class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-base font-extrabold text-white">Configuración de Tienda y Pagos</h3>
+        <button id="btn-close-settings" type="button" class="text-slate-400 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">WhatsApp de recepción de pedidos</label>
+        <input id="cfg-wa" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Datos Pago Móvil (se muestra al cliente al elegir Pago Móvil)</label>
+        <input id="cfg-pagomovil" placeholder="Banco / Teléfono / C.I. o RIF" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Datos Zelle / USDT</label>
+        <input id="cfg-zelle" placeholder="Correo Zelle / Wallet TRC20" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-slate-800">
+        <div>
+          <label class="text-xs text-slate-400">Zona 1 — Cercana ($ USD)</label>
+          <input id="cfg-z1-fee" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Sectores Zona 1</label>
+          <input id="cfg-z1-label" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Zona 2 — Este / Centro ($ USD)</label>
+          <input id="cfg-z2-fee" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Sectores Zona 2</label>
+          <input id="cfg-z2-label" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Zona 3 — Lejana / Periferia ($ USD)</label>
+          <input id="cfg-z3-fee" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Sectores Zona 3</label>
+          <input id="cfg-z3-label" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Zona 4 — Fuera de Caracas ($ USD)</label>
+          <input id="cfg-z4-fee" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Sectores Zona 4</label>
+          <input id="cfg-z4-label" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Encomienda Nacional (por cobrar en destino)</label>
+        <input id="cfg-encomienda" placeholder="MRW, Zoom, Tealca o Liberty Express" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Nuevo PIN Admin (opcional, mín. 4 caracteres)</label>
+        <input id="cfg-pin" type="password" placeholder="Dejar vacío para mantener" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="submit" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-sm font-extrabold cursor-pointer">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ================= VISOR DE FOTO AMPLIADA ================= -->
+  <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-xl w-full rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="photo-title" class="text-sm font-bold text-white"></h3>
+        <button id="btn-close-photo" type="button" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">✕</button>
+      </div>
+      <img id="photo-img" src="" alt="" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-950" />
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl bg-slate-800 border border-sky-400/50 text-white text-sm font-semibold shadow-2xl toast-anim">
+    <span id="toast-msg">Listo</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "josgam_catalogo_publico_v4_data";
+    const CART_KEY = "josgam_carrito_v2";
+    const TASA_KEY = "josgam_tasa_referencial_bs";
+    const PIN_KEY = "josgam_admin_pin";
+    const NOTE_SEQ_KEY = "josgam_nota_entrega_seq";
+
+    const EMBEDDED_CATALOG = {
+      marca: "Josgam Repuestos",
+      whatsapp: "04264108236",
+      pago_movil_info: "Consultar datos de Pago Móvil por WhatsApp al confirmar.",
+      zelle_info: "Consultar correo Zelle / USDT por WhatsApp al confirmar.",
+      delivery_zones: [
+        { id: "z1", name: "Zona 1 — Cercana", sectors: "California Sur, Los Ruices, Boleíta, Horizonte, Sta. Eduvigis, Montecristo", fee: 3, collect: false },
+        { id: "z2", name: "Zona 2 — Este / Centro", sectors: "Los Dos Caminos, Sebucán, La Carlota, Altamira, Chacao, LPG, Petare, La Urbina", fee: 5, collect: false },
+        { id: "z3", name: "Zona 3 — Lejana / Periferia", sectors: "El Cafetal, Chuao, Las Mercedes, Sta. Paula, Caurimare, Sabana Grande, Bello Monte, Sta. Mónica, El Hatillo", fee: 7, collect: false },
+        { id: "z4", name: "Zona 4 — Fuera de Caracas", sectors: "Guarenas, Guatire, San Antonio, Los Teques, La Guaira", fee: 12, collect: false }
+      ],
+      encomienda_info: "MRW, Zoom, Tealca o Liberty Express (paga en destino)",
+      items: [
+        { id: "JR-0001", tipo: "REPUESTO CARRO", activo: true, categoria: "CABLES DE BUJIA", compatibilidades: ["CHEVROLET", "FIAT"], marca: "RAITEK", codigo: "96460220", nombre: "JGO. CABLES BUJIAS CHEVROLET ASTRA 2.0 05-06 / OPTRA LIMITED / FIAT PALIO 1.3 00-06", precio_usd: 19.0, foto: "" },
+        { id: "JR-0002", tipo: "REPUESTO CARRO", activo: true, categoria: "CABLES DE BUJIA", compatibilidades: ["CHEVROLET"], marca: "RAITEK", codigo: "96497773", nombre: "JGO. CABLES BUJIAS CHEVROLET AVEO", precio_usd: 17.2, foto: "" },
+        { id: "JR-0011", tipo: "REPUESTO CARRO", activo: true, categoria: "BOBINAS DE ENCENDIDO", compatibilidades: ["CHEVROLET"], marca: "RAITEK", codigo: "96253555", nombre: "BOBINA ENCENDIDO CHEVROLET AVEO / SPARK", precio_usd: 41.4, foto: "" },
+        { id: "JR-0058", tipo: "REPUESTO CARRO", activo: true, categoria: "SENSORES", compatibilidades: ["CHEVROLET"], marca: "SENKAI", codigo: "96183228", nombre: "SENSOR MAF CHEVROLET AVEO 1.6 / OPTRA / SPARK / LANOS / NUBIRA / CORSA", precio_usd: 9.8, foto: "" },
+        { id: "JR-0096", tipo: "REPUESTO CARRO", activo: true, categoria: "BASES", compatibilidades: ["CHEVROLET"], marca: "PROMOUNT", codigo: "96653239", nombre: "BASE AMORTIGUADOR DELT. CHEVROLET AVEO *PLANA*", precio_usd: 7.2, foto: "" },
+        { id: "MT-0001", tipo: "REPUESTO MOTO", activo: true, categoria: "TRANSMISION", compatibilidades: ["EMPIRE", "BERA", "TX"], marca: "TANKO", codigo: "TK-428H-120", nombre: "KIT DE ARRASTRE CADENA REFORZADA 428H MOTO 150CC / 200CC", precio_usd: 18.5, foto: "" },
+        { id: "MT-0002", tipo: "REPUESTO MOTO", activo: true, categoria: "FRENOS", compatibilidades: ["BERA", "SBR", "HORSE"], marca: "TANKO", codigo: "TK-PAST-01", nombre: "PASTILLAS DE FRENO DELANTERAS MOTO AUTOMATICA / SINCRONICA", precio_usd: 4.5, foto: "" },
+        { id: "VH-0001", tipo: "VEHICULO", activo: true, categoria: "SEDAN", compatibilidades: ["CHEVROLET", "2008"], marca: "CHEVROLET", codigo: "VH-AVEO-08", nombre: "CHEVROLET AVEO 1.6 LS 2008 — SINCRONICO, DOCUMENTOS AL DIA", precio_usd: 4800.0, foto: "" },
+        { id: "MO-0001", tipo: "MOTO", activo: true, categoria: "PASEO / TRABAJO", compatibilidades: ["BERA", "2025"], marca: "BERA", codigo: "MO-SBR-25", nombre: "MOTO BERA SBR 150CC 0KM — ENTREGA INMEDIATA", precio_usd: 1050.0, foto: "" }
+      ]
+    };
+
+    let catalog = loadCatalog();
+    let cart = loadCart();
+    let isAdmin = false;
+    let editingIndex = -1;
+    let activeLine = "CARROS"; // "CARROS" | "MOTOS" (completamente separados)
+    let activeType = ""; // "" | "REPUESTO CARRO" | "VEHICULO" | "REPUESTO MOTO" | "MOTO"
+    let toastTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function toast(msg) {
+      const el = $("toast");
+      const msgEl = $("toast-msg");
+      if (!el || !msgEl) return;
+      msgEl.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2300);
+    }
+
+    function getPin() {
+      return localStorage.getItem(PIN_KEY) || "2026";
+    }
+
+    function unlockAdmin() {
+      if (isAdmin) {
+        render();
+        return;
+      }
+      const pin = prompt("PIN de administrador:");
+      if (pin === getPin()) {
+        isAdmin = true;
+        render();
+        toast("Modo Admin activado");
+      } else if (pin !== null) {
+        toast("PIN incorrecto");
+      }
+    }
+
+    function normalizeWaPhone(raw) {
+      const digits = String(raw || "").replace(/\D/g, "");
+      if (!digits) return "";
+      return digits.startsWith("0") ? "58" + digits.slice(1) : digits;
+    }
+
+    function updateHeaderWa() {
+      const waRaw = catalog.whatsapp || "04264108236";
+      const waPhone = normalizeWaPhone(waRaw);
+      const link = $("header-wa-link");
+      const text = $("header-wa-text");
+      if (link) link.href = `https://wa.me/${waPhone}`;
+      if (text) text.textContent = `WhatsApp: ${waRaw}`;
+    }
+
+    function loadCatalog() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) return parsed;
+        }
+      } catch (e) {}
+      return structuredClone(EMBEDDED_CATALOG);
+    }
+
+    function saveCatalog() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(catalog));
+        updateHeaderWa();
+        populateDeliverySelect();
+      } catch (err) {
+        toast("Espacio lleno: usa una foto más ligera o URL");
+      }
+    }
+
+    function compressImageFile(file, maxSide = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("read_error"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("img_error"));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > height && width > maxSide) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else if (height >= width && height > maxSide) {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function syncFotoPreview() {
+      const val = ($("f-foto")?.value || "").trim();
+      const wrap = $("f-foto-preview-wrap");
+      const img = $("f-foto-preview");
+      if (!wrap || !img) return;
+      if (val) {
+        img.src = val;
+        wrap.classList.remove("hidden");
+      } else {
+        img.src = "";
+        wrap.classList.add("hidden");
+      }
+    }
+
+    function loadCart() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCart() {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      renderCartBadge();
+    }
+
+    function ensureDeliveryConfig() {
+      if (!Array.isArray(catalog.delivery_zones) || catalog.delivery_zones.length < 4) {
+        catalog.delivery_zones = structuredClone(EMBEDDED_CATALOG.delivery_zones);
+      }
+      if (!catalog.encomienda_info) {
+        catalog.encomienda_info = EMBEDDED_CATALOG.encomienda_info;
+      }
+    }
+
+    function populateDeliverySelect() {
+      ensureDeliveryConfig();
+      const sel = $("client-delivery");
+      if (!sel) return;
+      const prevVal = sel.value;
+      const z = catalog.delivery_zones;
+      const opts = [
+        `<option value="Retiro en mostrador (traer muestra / vernier)" data-fee="0">Retiro en mostrador (traer muestra / vernier) — $0.00</option>`,
+        ...z.map(zone => {
+          const fee = Number(zone.fee || 0);
+          const value = `${zone.name} (${zone.sectors})`;
+          return `<option value="${escapeHtml(value)}" data-fee="${fee}">${escapeHtml(zone.name)} — $${fee.toFixed(2)} (${escapeHtml(zone.sectors)})</option>`;
+        }),
+        `<option value="Nacional (Encomienda por cobrar — paga en destino: ${escapeHtml(catalog.encomienda_info)})" data-fee="0">Nacional (Encomienda por cobrar — ${escapeHtml(catalog.encomienda_info)})</option>`
+      ];
+      sel.innerHTML = opts.join("");
+      if (prevVal && [...sel.options].some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    function itemLine(item) {
+      const t = item.tipo || "REPUESTO CARRO";
+      return (t === "REPUESTO MOTO" || t === "MOTO") ? "MOTOS" : "CARROS";
+    }
+
+    function renderSubTabs() {
+      const container = $("sub-tabs");
+      if (!container) return;
+      const defs = activeLine === "CARROS"
+        ? [
+            { type: "", label: "Todo Carros", icon: "fa-layer-group", color: "text-sky-400" },
+            { type: "REPUESTO CARRO", label: "Repuestos Carro", icon: "fa-car", color: "text-sky-400" },
+            { type: "VEHICULO", label: "Vehículos", icon: "fa-car-side", color: "text-amber-400" }
+          ]
+        : [
+            { type: "", label: "Todo Motos", icon: "fa-layer-group", color: "text-emerald-400" },
+            { type: "REPUESTO MOTO", label: "Repuestos Moto", icon: "fa-motorcycle", color: "text-emerald-400" },
+            { type: "MOTO", label: "Motos", icon: "fa-person-biking", color: "text-rose-400" }
+          ];
+
+      container.innerHTML = defs.map(d => {
+        const isActive = activeType === d.type;
+        const cls = isActive
+          ? "px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-400 text-slate-950 cursor-pointer transition"
+          : "px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-200 hover:bg-slate-800 cursor-pointer transition";
+        return `<button type="button" data-type="${d.type}" class="type-pill ${cls}"><i class="fa-solid ${d.icon} mr-1 ${isActive ? "" : d.color}"></i> ${d.label}</button>`;
+      }).join("");
+
+      container.querySelectorAll(".type-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeType = btn.dataset.type || "";
+          renderSubTabs();
+          populateFilters();
+          render();
+        });
+      });
+    }
+
+    function populateFilters() {
+      // Solo muestra categorías, marcas y compatibilidades de la línea activa (Carros O Motos)
+      const items = (catalog.items || []).filter(i => itemLine(i) === activeLine);
+      const cats = [...new Set(items.map(i => i.categoria).filter(Boolean))].sort();
+      const marcas = [...new Set(items.map(i => i.marca).filter(Boolean))].sort();
+      const compats = [...new Set(items.flatMap(i => i.compatibilidades || []))].sort();
+
+      $("cat").innerHTML = `<option value="">Todas las categorías (${activeLine === "CARROS" ? "Carros" : "Motos"})</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      $("marcaRep").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      $("compat").innerHTML = `<option value="">Compatibilidad / Modelo</option>` + compats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    }
+
+    function addToCart(id, qty = 1) {
+      const item = catalog.items.find(i => i.id === id);
+      if (!item) return;
+      const safeQty = Math.max(1, parseInt(qty, 10) || 1);
+      const found = cart.find(c => c.id === id);
+      if (found) { found.qty += safeQty; found.selected = true; }
+      else cart.push({ id: item.id, codigo: item.codigo, marca: item.marca, nombre: item.nombre, precio_usd: Number(item.precio_usd || 0), qty: safeQty, selected: true });
+      saveCart();
+      toast(`Agregado (${safeQty}): ${item.id}`);
+    }
+
+    function renderCartBadge() {
+      const el = $("cart-count");
+      if (el) el.textContent = cart.reduce((acc, c) => acc + c.qty, 0);
+    }
+
+    function updatePaymentInfoBox() {
+      const box = $("payment-details-box");
+      const val = $("client-payment").value;
+      if (!box) return;
+      if (val.includes("Pago Móvil") && catalog.pago_movil_info) {
+        box.textContent = `Pago Móvil: ${catalog.pago_movil_info}`;
+        box.classList.remove("hidden");
+      } else if ((val.includes("Zelle") || val.includes("USDT")) && catalog.zelle_info) {
+        box.textContent = `Zelle / USDT: ${catalog.zelle_info}`;
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    function renderCartDrawer() {
+      const tasa = parseFloat($("tasa").value) || 0;
+      if (!cart.length) {
+        $("cart-items").innerHTML = `<p class="text-sm text-slate-400">Tu pedido está vacío. Agrega productos desde el catálogo.</p>`;
+      } else {
+        $("cart-items").innerHTML = cart.map((c, idx) => {
+          const isSelected = c.selected !== false;
+          return `
+          <div class="rounded-xl bg-slate-950 border ${isSelected ? "border-sky-500/40" : "border-slate-800 opacity-65"} p-3 space-y-2 transition">
+            <div class="flex justify-between items-start gap-2">
+              <label class="flex items-start gap-2 cursor-pointer flex-1">
+                <input type="checkbox" ${isSelected ? "checked" : ""} onchange="toggleCartItem(${idx}, this.checked)"
+                       class="mt-0.5 rounded accent-sky-400 w-4 h-4 shrink-0 cursor-pointer" />
+                <div class="text-xs font-bold text-sky-400">${escapeHtml(c.id)} · ${escapeHtml(c.marca)} ${escapeHtml(c.codigo)}</div>
+              </label>
+              <button type="button" onclick="removeCartItem(${idx})" class="text-xs text-rose-400 cursor-pointer shrink-0">Quitar</button>
+            </div>
+            <div class="text-xs text-slate-200 pl-6">${escapeHtml(c.nombre)}</div>
+            <div class="flex items-center justify-between gap-2 pl-6">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="changeCartQty(${idx}, -1)" class="w-7 h-7 rounded bg-slate-800 text-white font-bold cursor-pointer">-</button>
+                <input type="number" min="1" value="${c.qty}" onchange="setCartQty(${idx}, this.value)"
+                       class="w-14 text-center rounded bg-slate-900 border border-slate-700 text-sm font-bold text-white py-1" />
+                <button type="button" onclick="changeCartQty(${idx}, 1)" class="w-7 h-7 rounded bg-slate-800 text-white font-bold cursor-pointer">+</button>
+              </div>
+              <strong class="text-sm text-emerald-400">$${(c.qty * c.precio_usd).toFixed(2)}</strong>
+            </div>
+          </div>
+        `;
+        }).join("");
+      }
+      const selectedItems = cart.filter(c => c.selected !== false);
+      const subtotalUsd = selectedItems.reduce((acc, c) => acc + c.qty * c.precio_usd, 0);
+      const deliveryInfo = getSelectedDeliveryInfo();
+      const deliveryUsd = deliveryInfo.isCollect ? 0 : deliveryInfo.fee;
+      const totalUsd = subtotalUsd + deliveryUsd;
+      $("cart-subtotal-usd").textContent = `$${subtotalUsd.toFixed(2)}`;
+      $("cart-delivery-usd").textContent = deliveryInfo.isCollect ? "Por cobrar en destino" : `$${deliveryUsd.toFixed(2)}`;
+      $("cart-total-usd").textContent = `$${totalUsd.toFixed(2)}`;
+      $("cart-total-bs").textContent = tasa > 0
+        ? `Bs. ${(totalUsd * tasa).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        : "Ingresa tasa Bs/$ arriba";
+      updatePaymentInfoBox();
+      updateDeliveryFeeBox();
+    }
+
+    function getSelectedDeliveryInfo() {
+      const sel = $("client-delivery");
+      const opt = sel?.options?.[sel.selectedIndex];
+      const label = opt?.value || "Retiro en mostrador";
+      const fee = parseFloat(opt?.dataset?.fee || "0") || 0;
+      const isCollect = label.toLowerCase().includes("por cobrar");
+      return { label, fee, isCollect };
+    }
+
+    function updateDeliveryFeeBox() {
+      const box = $("delivery-fee-box");
+      if (!box) return;
+      const info = getSelectedDeliveryInfo();
+      if (info.isCollect) {
+        box.textContent = "Encomienda nacional: el cliente paga el flete directamente en destino (MRW, Zoom, Tealca o Liberty). No se suma al total de productos.";
+        box.classList.remove("hidden");
+      } else if (info.fee > 0) {
+        box.textContent = `Tarifa referencial desde California Norte: $${info.fee.toFixed(2)} (se muestra aparte para despachar al motorizado; sujeta a peso/tamaño y lluvia).`;
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    window.toggleCartItem = (idx, checked) => {
+      if (!cart[idx]) return;
+      cart[idx].selected = Boolean(checked);
+      saveCart();
+      renderCartDrawer();
+    };
+
+    window.changeCartQty = (idx, delta) => {
+      if (!cart[idx]) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      saveCart();
+      renderCartDrawer();
+    };
+
+    window.setCartQty = (idx, val) => {
+      if (!cart[idx]) return;
+      const n = parseInt(val, 10);
+      if (!n || n <= 0) cart.splice(idx, 1);
+      else cart[idx].qty = n;
+      saveCart();
+      renderCartDrawer();
+    };
+
+    window.removeCartItem = (idx) => {
+      if (!cart[idx]) return;
+      cart.splice(idx, 1);
+      saveCart();
+      renderCartDrawer();
+    };
+
+    window.openPhoto = (id) => {
+      const item = catalog.items.find(i => i.id === id);
+      if (!item || !item.foto) return;
+      $("photo-title").textContent = `${item.id} · ${item.nombre}`;
+      $("photo-img").src = item.foto;
+      $("photo-modal").classList.remove("hidden");
+    };
+
+    function openItemModal(index = -1) {
+      editingIndex = index;
+      const item = index >= 0 ? catalog.items[index] : {
+        id: `JR-${String(catalog.items.length + 1).padStart(4, "0")}`,
+        tipo: activeLine === "MOTOS" ? "REPUESTO MOTO" : "REPUESTO CARRO",
+        codigo: "",
+        marca: "",
+        categoria: activeLine === "MOTOS" ? "TRANSMISION" : "SENSORES",
+        precio_usd: 0,
+        activo: true,
+        compatibilidades: [],
+        nombre: "",
+        foto: ""
+      };
+      $("modal-title").textContent = index >= 0 ? `Editar ${item.id}` : "Nuevo producto";
+      $("f-id").value = item.id || "";
+      $("f-tipo").value = item.tipo || "REPUESTO CARRO";
+      $("f-codigo").value = item.codigo || "";
+      $("f-marca").value = item.marca || "";
+      $("f-categoria").value = item.categoria || "";
+      $("f-precio").value = Number(item.precio_usd || 0);
+      $("f-activo").checked = item.activo !== false;
+      $("f-foto").value = item.foto || "";
+      syncFotoPreview();
+      $("f-compat").value = (item.compatibilidades || []).join(", ");
+      $("f-nombre").value = item.nombre || "";
+      $("item-modal").classList.remove("hidden");
+    }
+
+    window.editItemById = (id) => {
+      const idx = catalog.items.findIndex(i => i.id === id);
+      if (idx >= 0) openItemModal(idx);
+    };
+
+    window.deleteItemById = (id) => {
+      catalog.items = catalog.items.filter(i => i.id !== id);
+      saveCatalog();
+      populateFilters();
+      render();
+      toast(`Eliminado ${id}`);
+    };
+
+    function buildDeliveryNoteText() {
+      const num = $("dn-number").value.trim() || "NE-0001";
+      const client = $("dn-client").value.trim() || "Estimado cliente";
+      const payment = $("dn-payment").value.trim() || "Por confirmar";
+      const delivery = $("dn-delivery").value.trim() || "Por coordinar";
+      const status = $("dn-status").value;
+      const note = $("dn-note").value.trim();
+      const tasa = parseFloat($("tasa").value) || 0;
+      const subtotalUsd = cart.reduce((a, c) => a + c.qty * c.precio_usd, 0);
+      const isCollect = delivery.toLowerCase().includes("por cobrar");
+      const deliveryFee = isCollect ? 0 : (parseFloat($("dn-delivery-fee")?.value) || 0);
+      const includeFee = Boolean($("dn-include-fee-in-total")?.checked) && !isCollect;
+      const totalUsd = includeFee ? (subtotalUsd + deliveryFee) : subtotalUsd;
+      const totalBs = tasa > 0 ? (totalUsd * tasa).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
+      const storeName = String(catalog.marca || "JOSGAM REPUESTOS").toUpperCase();
+      const now = new Date();
+      const fecha = now.toLocaleDateString("es-VE");
+      const hora = now.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" });
+
+      const lines = cart.length
+        ? cart.map((c, i) => [
+            `*${i + 1}. ${c.nombre}*`,
+            `   Código: ${c.id} | ${c.marca} ${c.codigo}`,
+            `   Cant: ${c.qty}  ×  $${c.precio_usd.toFixed(2)}  =  *$${(c.qty * c.precio_usd).toFixed(2)}*`
+          ].join("\n"))
+        : ["• (Agrega o detalla aquí los productos despachados)"];
+
+      return [
+        `╔══════════════════════════╗`,
+        `       *${storeName}*`,
+        `     *NOTA DE ENTREGA / RECIBO*`,
+        `╚══════════════════════════╝`,
+        ``,
+        `📄 *N° Recibo:* ${num}`,
+        `📅 *Fecha:* ${fecha}  ${hora}`,
+        `📌 *Estado:* *${status}*`,
+        `👤 *Cliente:* ${client}`,
+        ``,
+        `¡Hola, ${client}! 👋 Gracias por tu compra y por confiar en *${catalog.marca || "Josgam Repuestos"}*. A continuación te enviamos el comprobante de tu pedido:`,
+        ``,
+        `────────────────────────────`,
+        `*DETALLE DE PRODUCTOS*`,
+        `────────────────────────────`,
+        ...lines,
+        `────────────────────────────`,
+        `🧾 *Subtotal productos:* $${subtotalUsd.toFixed(2)}`,
+        isCollect
+          ? `📦 *Flete encomienda:* Por cobrar en destino`
+          : (deliveryFee > 0 ? `🛵 *Delivery (${includeFee ? "incluido" : "separado"}):* $${deliveryFee.toFixed(2)}` : ""),
+        `💰 *TOTAL USD:* *$${totalUsd.toFixed(2)}*`,
+        totalBs ? `💵 *REF. BS.:* *Bs. ${totalBs}* (Tasa: ${tasa})` : "",
+        `💳 *Método de pago:* ${payment}`,
+        ...(payment.toLowerCase().includes("pago móvil") || payment.toLowerCase().includes("pago movil") || payment.toLowerCase().includes("mixto") || payment.toLowerCase().includes("transferencia")
+          ? (catalog.pago_movil_info ? [`📲 *Datos Pago Móvil / Transf.:* ${catalog.pago_movil_info}`] : [])
+          : []),
+        ...(payment.toLowerCase().includes("zelle") || payment.toLowerCase().includes("usdt") || payment.toLowerCase().includes("binance")
+          ? (catalog.zelle_info ? [`🌍 *Datos Zelle / USDT:* ${catalog.zelle_info}`] : [])
+          : []),
+        `🚚 *Entrega / Despacho:* ${delivery}`,
+        note ? `📝 *Observaciones:* ${note}` : "",
+        `────────────────────────────`,
+        ``,
+        `🙌 *¡Muchas gracias por tu preferencia!*`,
+        `Si tienes alguna duda o necesitas asistencia adicional, con mucho gusto te atendemos por este medio.`,
+        `¡Que tengas un excelente día! ✨`
+      ].filter(Boolean).join("\n");
+    }
+
+    function openDeliveryNoteModal() {
+      const seq = (parseInt(localStorage.getItem(NOTE_SEQ_KEY) || "0", 10) || 0) + 1;
+      const deliveryInfo = getSelectedDeliveryInfo();
+      $("dn-number").value = `NE-${String(seq).padStart(4, "0")}`;
+      $("dn-client").value = $("client-name").value.trim();
+      $("dn-phone").value = $("client-phone").value.trim();
+      $("dn-payment").value = $("client-payment").value;
+      $("dn-delivery").value = deliveryInfo.label;
+      $("dn-delivery-fee").value = deliveryInfo.isCollect ? "0" : String(deliveryInfo.fee || 0);
+      $("dn-include-fee-in-total").checked = false;
+      $("dn-note").value = $("client-note").value.trim();
+      $("dn-preview").value = buildDeliveryNoteText();
+      $("delivery-modal").classList.remove("hidden");
+    }
+
+    function render() {
+      const q = $("q").value.trim().toLowerCase();
+      const cat = $("cat").value;
+      const marca = $("marcaRep").value;
+      const compat = $("compat").value;
+      const tasa = parseFloat($("tasa").value) || 0;
+      if (tasa > 0) localStorage.setItem(TASA_KEY, String(tasa));
+
+      const baseItems = isAdmin ? catalog.items : catalog.items.filter(i => i.activo !== false);
+      const filtered = baseItems.filter(item => {
+        if (itemLine(item) !== activeLine) return false;
+        if (activeType && (item.tipo || "REPUESTO CARRO") !== activeType) return false;
+        if (cat && item.categoria !== cat) return false;
+        if (marca && item.marca !== marca) return false;
+        if (compat) {
+          const list = item.compatibilidades || (item.marca_carro ? [item.marca_carro] : []);
+          if (!list.includes(compat)) return false;
+        }
+        if (q) {
+          const hay = [item.id, item.codigo, item.nombre, item.marca, item.categoria, item.tipo, ...(item.compatibilidades || [])].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      $("admin-toolbar").classList.toggle("hidden", !isAdmin);
+      $("admin-toolbar").classList.toggle("flex", isAdmin);
+
+      if (isAdmin) {
+        $("stats").innerHTML = `
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5"><div class="text-xs text-slate-400">Filtrados (${activeLine})</div><div class="text-2xl font-extrabold text-sky-400">${filtered.length}</div></div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5"><div class="text-xs text-slate-400">Total catálogo</div><div class="text-2xl font-extrabold text-white">${catalog.items.length}</div></div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5"><div class="text-xs text-slate-400">Activos</div><div class="text-2xl font-extrabold text-emerald-400">${catalog.items.filter(i => i.activo !== false).length}</div></div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5"><div class="text-xs text-slate-400">En pedido</div><div class="text-2xl font-extrabold text-amber-300">${cart.reduce((a,b)=>a+b.qty,0)}</div></div>
+        `;
+      } else {
+        $("stats").innerHTML = `
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5"><div class="text-xs text-slate-400">Disponibles (${activeLine === "CARROS" ? "Carros" : "Motos"})</div><div class="text-2xl font-extrabold text-sky-400">${filtered.length}</div></div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5"><div class="text-xs text-slate-400">Artículos en tu pedido</div><div class="text-2xl font-extrabold text-emerald-400">${cart.reduce((a,b)=>a+b.qty,0)}</div></div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5 col-span-2"><div class="text-xs text-slate-400">Métodos de pago</div><div class="text-sm font-bold text-slate-200 mt-1">Divisas · Pago Móvil · Zelle · Binance/USDT</div></div>
+        `;
+      }
+
+      if (!filtered.length) {
+        $("grid").innerHTML = "";
+        $("empty-state").classList.remove("hidden");
+        return;
+      }
+      $("empty-state").classList.add("hidden");
+
+      $("grid").innerHTML = filtered.map(item => {
+        const usd = Number(item.precio_usd || 0);
+        const bs = tasa > 0 ? `≈ Bs. ${(usd * tasa).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "Ingresa tasa Bs/$ arriba";
+        const compats = item.compatibilidades || (item.marca_carro ? [item.marca_carro] : []);
+        const photoBlock = item.foto
+          ? `<button type="button" onclick="openPhoto('${escapeHtml(item.id)}')" class="w-full h-44 rounded-xl overflow-hidden bg-slate-950 border border-slate-800 cursor-pointer block">
+               <img src="${escapeHtml(item.foto)}" alt="${escapeHtml(item.nombre)}" class="w-full h-full object-cover hover:scale-105 transition" />
+             </button>`
+          : `<div class="w-full h-36 rounded-xl bg-slate-950/90 border border-dashed border-slate-800 flex flex-col items-center justify-center text-slate-500 text-xs gap-1">
+               <span>Sin foto cargada</span>
+               <span class="font-mono-code text-[11px]">${escapeHtml(item.marca)} · ${escapeHtml(item.codigo)}</span>
+             </div>`;
+
+        return `
+          <article class="rounded-2xl bg-slate-900 border ${item.activo === false ? "border-rose-500/40 opacity-70" : "border-slate-800"} p-4 flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              ${photoBlock}
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-mono-code font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded">${escapeHtml(item.id)} · ${escapeHtml(item.codigo)}</span>
+                <span class="font-bold text-slate-300">${escapeHtml(item.marca)}</span>
+              </div>
+              <h2 class="text-sm font-semibold text-white">${escapeHtml(item.nombre)}</h2>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-0.5 rounded text-[11px] bg-slate-800 text-slate-200">${escapeHtml(item.categoria)}</span>
+                ${compats.map(c => `<span class="px-2 py-0.5 rounded text-[11px] bg-slate-800/60 text-sky-300">${escapeHtml(c)}</span>`).join("")}
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-800 flex items-end justify-between gap-2">
+              <div>
+                <div class="text-2xl font-extrabold text-emerald-400 leading-none">$${usd.toFixed(2)}</div>
+                <div class="text-[11px] text-slate-400 mt-1">${bs}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${isAdmin ? `
+                  <button type="button" onclick="editItemById('${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">Editar</button>
+                  <button type="button" onclick="deleteItemById('${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-bold cursor-pointer">Borrar</button>
+                ` : ""}
+                <input id="qty-${escapeHtml(item.id)}" type="number" min="1" value="1" aria-label="Cantidad"
+                       class="w-14 px-2 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white text-center" />
+                <button type="button" onclick="addToCart('${escapeHtml(item.id)}', document.getElementById('qty-${escapeHtml(item.id)}').value)"
+                        class="px-3 py-2 rounded-xl bg-green-500 hover:bg-green-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+                  + Pedir
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // Event bindings
+    document.querySelectorAll(".line-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeLine = btn.dataset.line || "CARROS";
+        activeType = "";
+        $("cat").value = ""; $("marcaRep").value = ""; $("compat").value = "";
+        document.querySelectorAll(".line-pill").forEach(b => {
+          b.className = b === btn
+            ? "line-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-sky-400 text-slate-950 cursor-pointer transition"
+            : "line-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white cursor-pointer transition";
+        });
+        renderSubTabs();
+        populateFilters();
+        render();
+      });
+    });
+
+    $("json-file-admin").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || !Array.isArray(parsed.items)) return toast("JSON sin arreglo 'items'");
+        catalog = parsed;
+        saveCatalog(); populateFilters(); render();
+        toast(`Cargados ${parsed.items.length} ítems`);
+      } catch (err) {
+        toast("Error al leer JSON");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    $("btn-footer-admin").addEventListener("click", unlockAdmin);
+    $("btn-exit-admin").addEventListener("click", () => { isAdmin = false; render(); toast("Vista de cliente"); });
+    window.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") { e.preventDefault(); unlockAdmin(); }
+    });
+
+    $("btn-open-delivery-note").addEventListener("click", openDeliveryNoteModal);
+    $("btn-close-delivery").addEventListener("click", () => $("delivery-modal").classList.add("hidden"));
+    $("btn-dn-rebuild").addEventListener("click", () => { $("dn-preview").value = buildDeliveryNoteText(); });
+    $("btn-dn-copy").addEventListener("click", () => {
+      const ta = $("dn-preview"); ta.select();
+      try { document.execCommand("copy"); toast("Nota de entrega copiada"); } catch (e) { toast("No se pudo copiar"); }
+    });
+    $("btn-dn-send").addEventListener("click", () => {
+      const phone = normalizeWaPhone($("dn-phone").value);
+      const text = $("dn-preview").value.trim() || buildDeliveryNoteText();
+      const seq = (parseInt(localStorage.getItem(NOTE_SEQ_KEY) || "0", 10) || 0) + 1;
+      localStorage.setItem(NOTE_SEQ_KEY, String(seq));
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+      toast("Nota enviada a WhatsApp");
+    });
+
+    $("btn-open-admin-settings").addEventListener("click", () => {
+      ensureDeliveryConfig();
+      const z = catalog.delivery_zones;
+      $("cfg-wa").value = catalog.whatsapp || "04264108236";
+      $("cfg-pagomovil").value = catalog.pago_movil_info || "";
+      $("cfg-zelle").value = catalog.zelle_info || "";
+      $("cfg-z1-fee").value = Number(z[0]?.fee ?? 3);
+      $("cfg-z1-label").value = z[0]?.sectors || "";
+      $("cfg-z2-fee").value = Number(z[1]?.fee ?? 5);
+      $("cfg-z2-label").value = z[1]?.sectors || "";
+      $("cfg-z3-fee").value = Number(z[2]?.fee ?? 7);
+      $("cfg-z3-label").value = z[2]?.sectors || "";
+      $("cfg-z4-fee").value = Number(z[3]?.fee ?? 12);
+      $("cfg-z4-label").value = z[3]?.sectors || "";
+      $("cfg-encomienda").value = catalog.encomienda_info || "";
+      $("cfg-pin").value = "";
+      $("settings-modal").classList.remove("hidden");
+    });
+    $("btn-close-settings").addEventListener("click", () => $("settings-modal").classList.add("hidden"));
+    $("settings-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      ensureDeliveryConfig();
+      catalog.whatsapp = $("cfg-wa").value.trim() || "04264108236";
+      catalog.pago_movil_info = $("cfg-pagomovil").value.trim();
+      catalog.zelle_info = $("cfg-zelle").value.trim();
+      catalog.delivery_zones = [
+        { id: "z1", name: "Zona 1 — Cercana", sectors: $("cfg-z1-label").value.trim() || EMBEDDED_CATALOG.delivery_zones[0].sectors, fee: Math.max(0, parseFloat($("cfg-z1-fee").value) || 0), collect: false },
+        { id: "z2", name: "Zona 2 — Este / Centro", sectors: $("cfg-z2-label").value.trim() || EMBEDDED_CATALOG.delivery_zones[1].sectors, fee: Math.max(0, parseFloat($("cfg-z2-fee").value) || 0), collect: false },
+        { id: "z3", name: "Zona 3 — Lejana / Periferia", sectors: $("cfg-z3-label").value.trim() || EMBEDDED_CATALOG.delivery_zones[2].sectors, fee: Math.max(0, parseFloat($("cfg-z3-fee").value) || 0), collect: false },
+        { id: "z4", name: "Zona 4 — Fuera de Caracas", sectors: $("cfg-z4-label").value.trim() || EMBEDDED_CATALOG.delivery_zones[3].sectors, fee: Math.max(0, parseFloat($("cfg-z4-fee").value) || 0), collect: false }
+      ];
+      catalog.encomienda_info = $("cfg-encomienda").value.trim() || EMBEDDED_CATALOG.encomienda_info;
+      const newPin = $("cfg-pin").value.trim();
+      if (newPin.length >= 4) localStorage.setItem(PIN_KEY, newPin);
+      saveCatalog();
+      renderCartDrawer();
+      $("settings-modal").classList.add("hidden");
+      toast("Configuración guardada");
+    });
+
+    $("f-foto-file").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        toast("Procesando foto...");
+        const dataUrl = await compressImageFile(file);
+        $("f-foto").value = dataUrl;
+        syncFotoPreview();
+        toast("Foto lista para guardar");
+      } catch (err) {
+        toast("No se pudo cargar la imagen");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    $("f-foto").addEventListener("input", syncFotoPreview);
+    $("btn-clear-foto").addEventListener("click", () => {
+      $("f-foto").value = "";
+      syncFotoPreview();
+      toast("Foto quitada");
+    });
+
+    $("btn-new-item").addEventListener("click", () => openItemModal(-1));
+    $("btn-close-modal").addEventListener("click", () => $("item-modal").classList.add("hidden"));
+    $("btn-cancel-modal").addEventListener("click", () => $("item-modal").classList.add("hidden"));
+    $("item-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entry = {
+        id: $("f-id").value.trim(),
+        tipo: $("f-tipo").value,
+        codigo: $("f-codigo").value.trim(),
+        marca: $("f-marca").value.trim().toUpperCase(),
+        categoria: $("f-categoria").value.trim().toUpperCase(),
+        precio_usd: parseFloat($("f-precio").value) || 0,
+        activo: $("f-activo").checked,
+        foto: $("f-foto").value.trim(),
+        compatibilidades: $("f-compat").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean),
+        nombre: $("f-nombre").value.trim()
+      };
+      if (editingIndex >= 0) catalog.items[editingIndex] = entry;
+      else catalog.items.unshift(entry);
+      saveCatalog(); populateFilters(); render();
+      $("item-modal").classList.add("hidden");
+      toast("Producto guardado");
+    });
+
+    $("btn-export-json").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "catalogo_josgam.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast("JSON descargado");
+    });
+
+    $("btn-open-cart").addEventListener("click", () => { renderCartDrawer(); $("cart-drawer").classList.remove("hidden"); });
+    $("btn-close-cart").addEventListener("click", () => $("cart-drawer").classList.add("hidden"));
+    $("btn-clear-cart").addEventListener("click", () => { cart = []; saveCart(); renderCartDrawer(); });
+    $("client-payment").addEventListener("change", updatePaymentInfoBox);
+    $("client-delivery").addEventListener("change", renderCartDrawer);
+    $("dn-delivery-fee").addEventListener("input", () => { $("dn-preview").value = buildDeliveryNoteText(); });
+    $("dn-include-fee-in-total").addEventListener("change", () => { $("dn-preview").value = buildDeliveryNoteText(); });
+
+    $("btn-checkout-wa").addEventListener("click", () => {
+      const selectedItems = cart.filter(c => c.selected !== false);
+      if (!selectedItems.length) return toast("Selecciona al menos un producto para enviar");
+      const cliente = $("client-name").value.trim();
+      const telefono = $("client-phone").value.trim();
+      if (!cliente) return toast("Indica tu nombre para el pedido");
+      const pago = $("client-payment").value;
+      const deliveryInfo = getSelectedDeliveryInfo();
+      const entrega = deliveryInfo.label;
+      const nota = $("client-note").value.trim();
+      const tasa = parseFloat($("tasa").value) || 0;
+      const subtotalUsd = selectedItems.reduce((a, c) => a + c.qty * c.precio_usd, 0);
+      const deliveryUsd = deliveryInfo.isCollect ? 0 : deliveryInfo.fee;
+      const totalUsd = subtotalUsd + deliveryUsd;
+      const totalBs = tasa > 0 ? (totalUsd * tasa).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
+
+      const lines = selectedItems.map((c, i) => {
+        const subUsd = c.qty * c.precio_usd;
+        const subBs = tasa > 0 ? ` (Bs. ${(subUsd * tasa).toFixed(2)})` : "";
+        return `*${i + 1}. ${c.nombre}*\n   Código: ${c.id} | ${c.marca} ${c.codigo}\n   Cant: ${c.qty} × $${c.precio_usd.toFixed(2)} = *$${subUsd.toFixed(2)}*${subBs}`;
+      });
+
+      const msg = [
+        `¡Hola, buen día! 👋`,
+        `Mi nombre es *${cliente}* y me gustaría realizar el siguiente pedido en *${catalog.marca || "Josgam Repuestos"}*:`,
+        ``,
+        `────────────────────────────`,
+        `*DETALLE DE MI PEDIDO*`,
+        `────────────────────────────`,
+        ...lines,
+        `────────────────────────────`,
+        `🧾 *Subtotal productos:* $${subtotalUsd.toFixed(2)}`,
+        deliveryInfo.isCollect
+          ? `📦 *Encomienda nacional:* Por cobrar en destino`
+          : (deliveryUsd > 0 ? `🛵 *Delivery ref. (separado):* $${deliveryUsd.toFixed(2)}` : ""),
+        `💰 *Total estimado USD:* *$${totalUsd.toFixed(2)}*`,
+        totalBs ? `💵 *Referencial Bs.:* *Bs. ${totalBs}* (Tasa: ${tasa})` : "",
+        `💳 *Método de pago:* ${pago}`,
+        `🚚 *Entrega:* ${entrega}`,
+        telefono ? `📱 *Mi WhatsApp:* ${telefono}` : "",
+        nota ? `📝 *Nota / Vehículo:* ${nota}` : "",
+        `────────────────────────────`,
+        ``,
+        `Quedo atento(a) a su confirmación para coordinar el pago y la entrega. ¡Muchas gracias por su atención! 😊`
+      ].filter(Boolean).join("\n");
+
+      const phone = normalizeWaPhone(catalog.whatsapp || "04264108236");
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+
+      // Limpiar del carrito solo los productos que se enviaron en este pedido
+      const remaining = cart.filter(c => c.selected === false);
+      cart = remaining;
+      saveCart();
+      renderCartDrawer();
+      toast(remaining.length ? "Pedido enviado. Quedaron tus productos pendientes." : "Pedido enviado y carrito limpio.");
+    });
+
+    $("btn-reset").addEventListener("click", () => {
+      $("q").value = ""; $("cat").value = ""; $("marcaRep").value = ""; $("compat").value = "";
+      render();
+    });
+
+    ["q", "cat", "marcaRep", "compat", "tasa"].forEach(id => $(id).addEventListener("input", render));
+    $("btn-close-photo").addEventListener("click", () => $("photo-modal").classList.add("hidden"));
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedTasa = localStorage.getItem(TASA_KEY);
+      if (savedTasa) $("tasa").value = savedTasa;
+      ensureDeliveryConfig();
+      updateHeaderWa();
+      populateDeliverySelect();
+      if (new URLSearchParams(location.search).get("admin") === "1") unlockAdmin();
+      renderSubTabs();
+      populateFilters();
+      renderCartBadge();
+      render();
+    });
+  </script>
+</body>
+</html>
